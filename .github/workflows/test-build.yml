@@ -44,8 +44,9 @@ jobs:
       - name: Download FFMpeg
         run: |
           curl -fL --retry 3 https://github.com/GyanD/codexffmpeg/releases/download/6.0/ffmpeg-6.0-full_build.zip -o ffmpeg.zip
-          unzip -j -q ffmpeg.zip '*/bin/ffmpeg.exe' '*/bin/ffprobe.exe' -d ffmpeg-bin
-          mkdir -p src-tauri/binaries
+          mkdir -p ffmpeg-bin src-tauri/binaries
+          # Windows' own tar can read zips; the one in Git Bash can't
+          /c/Windows/System32/tar.exe -xf ffmpeg.zip -C ffmpeg-bin --strip-components=2 ffmpeg-6.0-full_build/bin/ffmpeg.exe ffmpeg-6.0-full_build/bin/ffprobe.exe
           mv ffmpeg-bin/ffmpeg.exe src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
           mv ffmpeg-bin/ffprobe.exe src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe
 
