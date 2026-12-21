@@ -1,0 +1,73 @@
+# Builds a portable Windows zip for testing. It does not create a GitHub Release
+# or touch latest.json, so installed copies never see these builds.
+# Download it from the run's page in the Actions tab (GitHub sign-in required).
+name: Test Build (Windows)
+
+on:
+  push:
+    branches:
+      - 'dev'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust Build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Keep this the same ffmpeg version as nightly-release.yml
+      - name: Download FFMpeg
+        run: |
+          curl -fL --retry 3 https://github.com/GyanD/codexffmpeg/releases/download/6.0/ffmpeg-6.0-full_build.zip -o ffmpeg.zip
+          unzip -j -q ffmpeg.zip '*/bin/ffmpeg.exe' '*/bin/ffprobe.exe' -d ffmpeg-bin
+          mkdir -p src-tauri/binaries
+          mv ffmpeg-bin/ffmpeg.exe src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
+          mv ffmpeg-bin/ffprobe.exe src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      # The extra config turns the updater off, so no signing key is needed
+      - name: Build App
+        run: npm run tauri -- build --ci --bundles none --config src-tauri/tauri.test-build.json
+
+      # The app looks for ffmpeg and ffprobe next to its own exe
+      - name: Collect Portable App
+        run: |
+          mkdir portable
+          cp src-tauri/target/release/Clippit.exe portable/
+          cp src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe portable/ffmpeg.exe
+          cp src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe portable/ffprobe.exe
+
+      - name: Upload Portable App
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clippit-test-${{ github.run_number }}
+          path: portable/
+          if-no-files-found: error
+          retention-days: 14
