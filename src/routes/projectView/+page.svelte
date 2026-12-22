@@ -54,14 +54,13 @@
 			const vidFile = await join(projectRoot, 'video.mp4');
 			const audioFiles = Array(num_audio_tracks)
 				.fill('')
-				.map((e, i) => `track_${i}.mp3`);
+				.map((_, i) => `track_${i}.mp3`);
 
 			$currentProject.volumes = Array(audioFiles.length).fill(100);
-			audioFiles.forEach(async (e, i) => {
-				const filePath = await join(projectRoot, e);
-				const assetUrl = convertFileSrc(filePath);
-				audioSrces = [...audioSrces, assetUrl];
-			});
+			// Has to stay in order, the volumes are matched to tracks by their index
+			audioSrces = await Promise.all(
+				audioFiles.map(async (e) => convertFileSrc(await join(projectRoot, e)))
+			);
 
 			const assetUrl = convertFileSrc(vidFile);
 
@@ -84,8 +83,8 @@
 
 	let approxCurrentTime: number;
 
-	function getTimeWhilePlaying(override: boolean = false) {
-		if (!playing && !override) return;
+	function getTimeWhilePlaying() {
+		if (!playing) return;
 		approxCurrentTime = videoRef.currentTime;
 		setTimeout(() => {
 			getTimeWhilePlaying();
@@ -99,6 +98,8 @@
 		$currentProject.startTime = 0;
 		$currentProject.endTime = videoRef.duration;
 		$currentProject.duration = videoRef.duration;
+		$currentProject.videoWidth = videoRef.videoWidth;
+		$currentProject.videoHeight = videoRef.videoHeight;
 	}
 
 	function play() {
@@ -116,7 +117,7 @@
 	function seek(time: number) {
 		videoRef.currentTime = time;
 		seekAudio(time);
-		getTimeWhilePlaying();
+		approxCurrentTime = time;
 	}
 
 	let trackWidth: number = 0,
@@ -136,6 +137,7 @@
 					class="absolute right-0 bottom-0 min-w-full min-h-full w-auto h-auto bg-cover overflow-hidden"
 					style="height: 100%"
 					bind:this={videoRef}
+					muted
 					on:loadeddata={onVideoLoad}
 					on:click={() => (playing ? pause() : play())}
 				/>
@@ -181,12 +183,12 @@
 							bind:trackOffset
 							bind:startLeft
 							{pause}
-							bind:playing
+							{playing}
 							{seek}
-							bind:videoRef
+							{videoRef}
 						/>
 						{#each audioSrces as test, index}
-							<AudioTrimBar {index} bind:trackOffset bind:trackWidth bind:startLeft />
+							<AudioTrimBar {index} {trackOffset} {trackWidth} {startLeft} />
 						{/each}
 					</div>
 				</div>
@@ -194,6 +196,6 @@
 		{/if}
 	</div>
 	<div>
-		<ExportSettings bind:videoRef />
+		<ExportSettings />
 	</div>
 </div>

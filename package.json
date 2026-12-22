@@ -13,8 +13,6 @@
     "tauri": "tauri"
   },
   "devDependencies": {
-    "@bulatdashiev/svelte-slider": "^1.0.3",
-    "@sveltejs/adapter-auto": "^2.0.0",
     "@sveltejs/adapter-static": "^2.0.3",
     "@sveltejs/kit": "^1.20.4",
     "@tauri-apps/cli": "^1.4.0",

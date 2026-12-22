@@ -5,6 +5,8 @@ import {
 	type Theme
 } from '@material/material-color-utilities';
 
+export const baseColorKey = 'materialYouBaseColor';
+
 export function generateMaterialPalette(color: string | number[]) {
 	let cssStr = ':root {';
 	document.querySelectorAll('#material-you-colors').forEach((e) => e.remove());
@@ -13,7 +15,6 @@ export function generateMaterialPalette(color: string | number[]) {
 	if (typeof color === 'string') {
 		if (color[0] !== '#') return;
 		if (color.length !== 7) return;
-		localStorage.setItem('materialYouBaseColor', color);
 
 		theme = themeFromSourceColor(argbFromHex(color));
 	} else if (typeof color?.[0] === 'number') {

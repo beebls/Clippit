@@ -1,28 +1,32 @@
 <script lang="ts">
-	export let options: { value: any; text: string; subText?: string }[];
+	type Value = $$Generic<number | string>;
 
-	export let chosenValue = 0;
+	export let options: { value: Value; text: string; subText?: string }[];
+
+	/** null while the custom option is selected, but has no usable number in it */
+	export let chosenValue: Value | null;
 	export let customValueAnnotation: string = '';
 	export let hasCustomOption: boolean = true;
-
-	let chosenOption: number = 0;
+	export let wholeNumbers: boolean = false;
 
 	let usingCustomOption: boolean = false;
+	let customOption: string = '';
 
-	let customOption: String = '';
+	$: selectedIndex = usingCustomOption
+		? options.length
+		: options.findIndex((e) => e.value === chosenValue);
 
-	function onCustomInput(evt: Event & { currentTarget: EventTarget & HTMLInputElement }) {
-		// @ts-ignore
-		const num = Number(evt.target.value);
-		if (!num || num === 0) {
-			customOption = '';
-			return;
-		}
-		// @ts-ignore
-		customOption = evt.target.value;
-		// @ts-ignore
-		chosenValue = Number(evt.target.value);
-		chosenOption = -1;
+	function applyCustomOption() {
+		const num = Number(customOption);
+		chosenValue = num > 0 ? (num as Value) : null;
+	}
+
+	function onCustomInput(evt: Event & { currentTarget: HTMLInputElement }) {
+		const allowed = wholeNumbers ? /^\d*/ : /^\d*\.?\d*/;
+		customOption = evt.currentTarget.value.match(allowed)?.[0] ?? '';
+		// Svelte doesn't update the input if only the rejected characters changed
+		evt.currentTarget.value = customOption;
+		applyCustomOption();
 	}
 </script>
 
@@ -30,26 +34,21 @@
 	<div class="flex rounded-2xl h-10 gap-0.5 overflow-hidden relative">
 		<div
 			class="absolute -translate-x-1/2 transition-all bottom-0 h-[3px] w-10 bg-primary-light dark:bg-primary-dark rounded-t-full"
-			style={`left: ${
-				usingCustomOption
-					? options.length * 5 + 2.5 + 'rem'
-					: options.findIndex((e) => e.value === chosenOption) * 5.125 + 2.5 + 'rem'
-			}`}
+			style={`left: ${selectedIndex * 5.125 + 2.5}rem`}
 		/>
-		{#each options as option}
+		{#each options as option, index}
 			<button
 				on:click={() => {
-					chosenOption = option.value;
 					chosenValue = option.value;
 					usingCustomOption = false;
 				}}
 				class={`${
-					chosenOption === option.value ? 'text-primary-light dark:text-primary-dark' : ''
+					selectedIndex === index ? 'text-primary-light dark:text-primary-dark' : ''
 				} w-20 h-full relative transition-colors flex flex-col items-center justify-center`}
 			>
 				<span class={`${option?.subText ? 'text-sm' : ''}`}>{option.text}</span>
 				{#if option?.subText}
-					<span class="text-xs">{option.subText}</span>
+					<span class="text-[10px] leading-3 whitespace-nowrap">{option.subText}</span>
 				{/if}
 			</button>
 		{/each}
@@ -57,18 +56,17 @@
 		{#if hasCustomOption}
 			{#if usingCustomOption}
 				<div
-					class={`${
-						usingCustomOption ? 'text-primary-light dark:text-primary-dark' : ''
-					} w-20 h-full flex items-center justify-center gap-[1px] relative`}
+					class="text-primary-light dark:text-primary-dark w-20 h-full flex items-center justify-center gap-[1px] relative"
 				>
 					<!-- svelte-ignore a11y-autofocus -->
 					<input
 						class="bg-transparent w-full h-full outline-none"
 						style={customValueAnnotation ? 'text-align: right;' : 'text-align: center;'}
-						type="string"
+						type="text"
+						inputmode="decimal"
 						maxlength="4"
 						autofocus
-						bind:value={customOption}
+						value={customOption}
 						on:input={onCustomInput}
 					/>
 					{#if customValueAnnotation}
@@ -79,7 +77,7 @@
 				<button
 					on:click={() => {
 						usingCustomOption = true;
-						chosenOption = -1;
+						applyCustomOption();
 					}}
 					class={`bg-containers-0-light dark:bg-containers-0-dark w-20 h-full`}>Custom</button
 				>

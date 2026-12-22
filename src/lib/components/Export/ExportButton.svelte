@@ -4,10 +4,13 @@
 	import { invoke } from '@tauri-apps/api';
 	import { save } from '@tauri-apps/api/dialog';
 
-	export let resolution: number;
-	export let fileSize: number;
-	export let encoder: 'x264' | 'x265' = 'x264';
-	export let aspectRatio: number;
+	// These are null if a custom option is selected, but not filled in
+	export let resolution: number | null;
+	export let fileSize: number | null;
+	export let aspectRatio: number | null;
+	export let encoder: string | null;
+
+	$: ready = [resolution, fileSize, aspectRatio, encoder].every((setting) => setting !== null);
 
 	async function beginExport() {
 		const outputPath = await save({ filters: [{ name: 'Video', extensions: ['mp4'] }] });
@@ -24,7 +27,6 @@
 			encoderType: encoder,
 			newAspect: aspectRatio
 		}).catch((err) => {
-			$currentProject.isExporting = false;
 			$errors = [...$errors, err];
 		});
 		$currentProject.isExporting = false;
@@ -33,6 +35,8 @@
 
 <button
 	on:click={beginExport}
-	class="bg-primaryContainer-light dark:bg-primaryContainer-dark text-onPrimaryContainer-light dark:text-onPrimaryContainer-dark p-4 rounded-2xl w-32 font-2xl font-semibold"
+	disabled={!ready}
+	title={ready ? '' : 'Fill in the custom value first'}
+	class="disabled:opacity-40 bg-primaryContainer-light dark:bg-primaryContainer-dark text-onPrimaryContainer-light dark:text-onPrimaryContainer-dark p-4 rounded-2xl w-32 font-2xl font-semibold"
 	>Export
 </button>

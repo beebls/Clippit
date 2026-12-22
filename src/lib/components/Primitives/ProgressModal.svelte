@@ -2,40 +2,36 @@
 	import type { ProgressFile } from '$lib/types/rustInteropTypes';
 	import { errors } from '$lib/stores/errorStore';
 	import { AlertDialog } from 'radix-svelte';
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	export let open: boolean;
 
 	export let title: string = 'Loading';
 
-	let text: string = 'Extracting Video';
-	let progNumber: number;
+	let text: string = 'Preparing';
+	let timeout: ReturnType<typeof setTimeout>;
 
 	export let assetUrl: string;
 
 	async function fetchProgress() {
-		if (!assetUrl) {
-			setTimeout(() => {
-				fetchProgress();
-			}, 10);
-		} else {
-			fetch(assetUrl)
-				.then((res) => {
-					return res.json();
-				})
-				.then((json: ProgressFile) => {
-					progNumber = json?.number;
-					text = json?.text;
-
-					if (!text.toLowerCase().includes('done')) {
-						setTimeout(() => {
-							fetchProgress();
-						}, 10);
-					}
-				});
+		if (assetUrl) {
+			try {
+				const progress: ProgressFile = await (await fetch(assetUrl)).json();
+				text = progress.text;
+			} catch {
+				// The file doesn't exist yet, or is being written to right now
+			}
 		}
+		if (!destroyed) timeout = setTimeout(fetchProgress, 100);
 	}
 
-	onMount(() => fetchProgress());
+	let destroyed = false;
+	onMount(() => {
+		fetchProgress();
+	});
+	onDestroy(() => {
+		destroyed = true;
+		clearTimeout(timeout);
+	});
 </script>
 
 {#if $errors.length === 0}

@@ -89,18 +89,12 @@ pub async fn delete_temp_dir(project_hash: String) -> Result<(), String> {
     Ok(())
 }
 
-pub async fn delete_file(file_path: String) -> Result<(), String> {
+pub async fn trash_file(file_path: String) -> Result<(), String> {
     let path: PathBuf = PathBuf::from(file_path);
 
     // If the file doesn't exist, it technically is already removed
-    let exists: Result<bool, std::io::Error> = path.try_exists();
-    if exists.is_err() || !exists.unwrap() {
+    if !path.try_exists().unwrap_or(false) {
         return Ok(());
     }
-
-    let remove_res: Result<(), std::io::Error> = fs::remove_file(path);
-    if remove_res.is_err() {
-        return Err(String::from("Error Removing File"));
-    }
-    Ok(())
+    trash::delete(path).map_err(|err| format!("Could not move the video to the trash: {}", err))
 }

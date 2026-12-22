@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { currentProject } from '$lib/stores/currentProject';
 	import { errors } from '$lib/stores/errorStore';
 	import { AlertDialog } from 'radix-svelte';
 	let open: boolean = false;
@@ -12,7 +13,8 @@
 	});
 
 	function onDismissError() {
-		goto('/');
+		// Only leave if the video never opened, otherwise the edits would be lost
+		if (!$currentProject.duration) goto('/');
 		$errors = [];
 	}
 </script>
@@ -35,7 +37,7 @@
 			</AlertDialog.Description>
 			<AlertDialog.Action>
 				<button on:click={() => onDismissError()} class="text-primary-light dark:text-primary-dark"
-					>Go Back</button
+					>{$currentProject.duration ? 'OK' : 'Go Back'}</button
 				>
 			</AlertDialog.Action>
 		</AlertDialog.Content>

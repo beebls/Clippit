@@ -9,6 +9,8 @@
 	import { setGlobalVolume } from '$lib/audio/audioTest';
 
 	let globalVolume: number = $currentProject.globalVolume * 100;
+	// The preview keeps the volume of the last project otherwise
+	setGlobalVolume($currentProject.globalVolume);
 
 	function onGlobalVolumeChange(evt: any) {
 		const globalVolume = evt.target.value / 100;

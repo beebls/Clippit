@@ -1,19 +1,22 @@
 <script lang="ts">
+	import { currentProject } from '$lib/stores/currentProject';
 	import OptionsWithCustomSelector from '../Primitives/OptionsWithCustomSelector.svelte';
 
-	export let aspectRatio: number = 0;
-	export let videoRef: HTMLVideoElement;
-	let aspectRatioOptions = [
+	export let aspectRatio: number | null = 0;
+
+	const widescreen = 16 / 9;
+	const aspectRatioOptions = [
 		{ value: 0, text: 'Original' },
-		{ value: 16 / 9, text: '16 : 9' }
+		{ value: widescreen, text: '16 : 9', subText: 'black bars' }
 	];
 
-	let videoAspect: number;
-
-	if (videoRef) videoAspect = videoRef?.videoWidth / videoRef?.videoHeight;
+	// The margin is for videos like 1366x768, which are only 16:9 after rounding
+	$: isNarrow =
+		$currentProject.videoHeight > 0 &&
+		$currentProject.videoWidth / $currentProject.videoHeight < widescreen - 0.01;
 </script>
 
-{#if videoAspect < 16 / 9}
+{#if isNarrow}
 	<div class="flex flex-col items-center justify-center">
 		<span class="font-subheading text-2xl">Aspect Ratio</span>
 		<OptionsWithCustomSelector

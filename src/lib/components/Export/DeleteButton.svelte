@@ -3,15 +3,27 @@
 	import { currentProject } from '$lib/stores/currentProject';
 	import { errors } from '$lib/stores/errorStore';
 	import { invoke } from '@tauri-apps/api';
+	import { ask } from '@tauri-apps/api/dialog';
 
 	async function beginDelete() {
-		await invoke('remove_project', {
-			fileName: $currentProject.fileName,
-			projectHash: $currentProject.projectHash
-		}).catch((err) => {
+		const confirmed = await ask(
+			`Move the original video to the trash?\n\n${$currentProject.fileName}`,
+			{
+				title: 'Delete video',
+				type: 'warning'
+			}
+		);
+		if (!confirmed) return;
+
+		try {
+			await invoke('remove_project', {
+				fileName: $currentProject.fileName,
+				projectHash: $currentProject.projectHash
+			});
+			goto('/');
+		} catch (err: any) {
 			$errors = [...$errors, err];
-		});
-		goto('/');
+		}
 	}
 </script>
 

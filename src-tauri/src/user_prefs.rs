@@ -10,7 +10,7 @@ pub async fn get_accent_color() -> [u8; 4] {
     res.unwrap()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "windows"))]
 pub async fn get_accent_color() -> [u8; 4] {
-    return [255, 0, 0, 0];
+    [255, 0, 0, 0]
 }

@@ -1,17 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import '../app.css';
-	import { generateMaterialPalette } from '$lib/utils/generateMaterialPalette';
+	import { baseColorKey, generateMaterialPalette } from '$lib/utils/generateMaterialPalette';
 	import ErrorModal from '$lib/components/ErrorModal.svelte';
 	import TitleBar from '$lib/components/Native/TitleBar.svelte';
 	import AppFrame from '$lib/components/Native/AppFrame.svelte';
 	import { invoke } from '@tauri-apps/api/tauri';
 	onMount(async () => {
-		let systemAccentColor: number[] | string = await invoke('get_accent_color');
-		if (systemAccentColor[3] === 0) {
-			systemAccentColor = localStorage.getItem('materialYouBaseColor') ?? '#028090';
+		const chosenColor = localStorage.getItem(baseColorKey);
+		if (chosenColor) {
+			generateMaterialPalette(chosenColor);
+			return;
 		}
-		generateMaterialPalette(systemAccentColor);
+		// No alpha means that the system doesn't have an accent color
+		const systemAccentColor: number[] = await invoke('get_accent_color');
+		generateMaterialPalette(systemAccentColor[3] === 0 ? '#028090' : systemAccentColor);
 	});
 </script>
 

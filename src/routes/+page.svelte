@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { currentProject, defaultProject } from '$lib/stores/currentProject';
-	import { generateMaterialPalette } from '$lib/utils/generateMaterialPalette';
+	import { baseColorKey, generateMaterialPalette } from '$lib/utils/generateMaterialPalette';
 	import { open } from '@tauri-apps/api/dialog';
 	import FileDrop from 'svelte-tauri-filedrop';
 
@@ -26,7 +26,8 @@
 	}
 
 	function onColorChange(evt: any) {
-		generateMaterialPalette(evt?.target?.value);
+		localStorage.setItem(baseColorKey, evt.target.value);
+		generateMaterialPalette(evt.target.value);
 	}
 </script>
 
@@ -47,6 +48,10 @@
 	</FileDrop>
 
 	<div class="absolute bottom-4">
-		<input type="color" on:change={onColorChange} />
+		<input
+			type="color"
+			value={localStorage.getItem(baseColorKey) ?? '#028090'}
+			on:change={onColorChange}
+		/>
 	</div>
 </div>
